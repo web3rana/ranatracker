@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>web3rana | NetWorth Dashboard Pro & PnL Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-body: #0f172a;
+      --header-text: #f8fafc;
+      --card-bg: #ffffff;
+      --border-color: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --primary-blue: #2563eb;
+      --color-btc: #f7931a;
+      --color-eth: #627eea;
+      --color-sol: #14f195;
+      --color-nest: #8b5cf6;
+      --color-green: #10b981;
+      --color-red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { background-color: var(--bg-body); color: var(--text-main); display: flex; justify-content: center; padding: calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 30px) 20px; min-height: 100vh; }
+    .container { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 24px; }
+
+    .dashboard-header { display: flex; align-items: center; justify-content: space-between; color: var(--header-text); margin-bottom: 4px; flex-wrap: wrap; gap: 16px; }
+    
+    /* Profile & Brand Header Left */
+    .brand-group { display: flex; align-items: center; gap: 14px; }
+    .avatar-img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; border: 2px solid var(--primary-blue); box-shadow: 0 4px 12px rgba(0,0,0,0.3); background: #000; display: flex; align-items: center; justify-content: center; }
+    .brand-info { display: flex; flex-direction: column; }
+    .main-title { font-size: 1.5rem; font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+    .x-handle { font-size: 0.85rem; color: #38bdf8; font-weight: 700; text-decoration: none; transition: opacity 0.2s; }
+    .x-handle:hover { opacity: 0.8; text-decoration: underline; }
+
+    .currency-selector { background: #1e293b; border: 1px solid #334155; border-radius: 8px; padding: 6px 12px; font-size: 0.85rem; font-weight: 700; color: #f8fafc; cursor: pointer; outline: none; }
+
+    .card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 24px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); }
+    .report-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+    .report-title-group { display: flex; align-items: center; gap: 12px; }
+    .report-icon { width: 44px; height: 44px; background: #eff6ff; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; }
+    .report-title { font-size: 1.25rem; font-weight: 800; }
+
+    .inner-report-box { border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; margin-bottom: 16px; background: #ffffff; }
+    .total-value-row { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .val-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .val-amount { font-size: 2.25rem; font-weight: 800; margin-top: 4px; }
+    .sync-status { font-size: 0.75rem; background: #f1f5f9; padding: 6px 12px; border-radius: 20px; color: var(--text-muted); font-weight: 600; }
+
+    .breakdown-section { display: flex; align-items: center; gap: 32px; flex-wrap: wrap; }
+    .chart-container { position: relative; width: 140px; height: 140px; flex-shrink: 0; }
+    .chart-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; }
+    .chart-center .num { font-size: 1.2rem; font-weight: 800; }
+    .chart-center .sub { font-size: 0.65rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase; }
+
+    .legend-list { flex: 1; display: flex; flex-direction: column; gap: 14px; min-width: 280px; }
+    .legend-item { display: flex; align-items: center; justify-content: space-between; font-size: 0.9rem; }
+    .legend-left { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .legend-right { display: flex; align-items: center; gap: 16px; text-align: right; }
+    .legend-qty { font-size: 0.82rem; font-weight: 600; color: var(--text-muted); min-width: 90px; }
+    .legend-pct { color: var(--text-muted); font-weight: 600; width: 35px; }
+    .legend-val { font-weight: 800; width: 80px; }
+
+    /* Grid PnL Cards */
+    .pnl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; margin-top: 16px; }
+    .pnl-card { background: #f8fafc; border: 1px solid var(--border-color); border-radius: 12px; padding: 12px; text-align: center; }
+    .pnl-label { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .pnl-val { font-size: 0.95rem; font-weight: 800; margin-top: 4px; }
+    .pos { color: var(--color-green); }
+    .neg { color: var(--color-red); }
+
+    .btn-view-report { width: 100%; background: #f8fafc; border: 1px solid var(--border-color); color: var(--primary-blue); padding: 14px; border-radius: 12px; font-weight: 700; font-size: 0.9rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: background 0.2s ease; }
+    .btn-view-report:hover { background: #eff6ff; }
+
+    .section-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 16px; color: var(--header-text); }
+    .price-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+    .price-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 16px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); display: flex; flex-direction: column; gap: 8px; }
+    .price-card-header { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+    .price-card-val { font-size: 1.25rem; font-weight: 800; }
+
+    /* Wallet Settings */
+    .config-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 20px; padding: 24px; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3); }
+    .config-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+    .config-label { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
+    .config-input { width: 100%; padding: 10px 14px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.85rem; font-family: monospace; outline: none; }
+    .config-input:focus { border-color: var(--primary-blue); }
+    .btn-save { background: var(--primary-blue); color: white; border: none; padding: 12px 24px; border-radius: 10px; font-weight: 700; cursor: pointer; transition: opacity 0.2s; }
+    .btn-save:hover { opacity: 0.9; }
+
+    .wallets-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    .wallet-card { background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2); }
+    .qr-box { background: #fff; padding: 10px; border: 1px solid var(--border-color); border-radius: 12px; width: 140px; height: 140px; display: flex; align-items: center; justify-content: center; }
+
+    .wallet-info { width: 100%; }
+    .wallet-chain { font-size: 0.95rem; font-weight: 800; }
+    .wallet-bal-detail { font-size: 0.8rem; font-weight: 700; color: var(--primary-blue); margin: 4px 0 8px 0; }
+    .wallet-addr { background: #f8fafc; border: 1px solid var(--border-color); padding: 8px; border-radius: 8px; font-family: monospace; font-size: 0.7rem; color: var(--text-muted); word-break: break-all; margin-bottom: 12px; min-height: 32px; display: flex; align-items: center; justify-content: center; }
+
+    .action-group { display: flex; gap: 8px; width: 100%; }
+    .btn-action { flex: 1; background: #f1f5f9; border: 1px solid var(--border-color); color: var(--text-main); padding: 8px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 700; cursor: pointer; text-decoration: none; text-align: center; transition: background 0.2s; }
+    .btn-action:hover { background: #e2e8f0; }
+
+    select.btn-action { outline: none; appearance: none; background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%2364748B%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E"); background-repeat: no-repeat; background-position: right 8px top 50%; background-size: 8px auto; padding-right: 20px; }
+
+    /* Snapshot History Table */
+    .history-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 0.85rem; }
+    .history-table th, .history-table td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border-color); }
+    .history-table th { font-weight: 700; color: var(--text-muted); background: #f8fafc; }
+
+    #toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 12px 20px; border-radius: 10px; font-size: 0.85rem; font-weight: 600; box-shadow: 0 10px 20px rgba(0,0,0,0.2); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 1000; border: 1px solid #334155; }
+    #toast.show { opacity: 1; pointer-events: auto; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Top Left Brand Header with X Logo -->
+  <div class="dashboard-header">
+    <div class="brand-group">
+      <div class="avatar-img">
+        <!-- X Official Logo SVG -->
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" fill="#ffffff"/>
+        </svg>
+      </div>
+      <div class="brand-info">
+        <div class="main-title">web3rana</div>
+        <a href="https://x.com/web3rana" target="_blank" class="x-handle">@web3rana ↗</a>
+      </div>
+    </div>
+    <select class="currency-selector" id="curr-select" onchange="toggleCurrency(this.value)">
+      <option value="USD">USD ($)</option>
+      <option value="EUR">EUR (€)</option>
+    </select>
+  </div>
+
+  <!-- Balance Report Card -->
+  <div class="card">
+    <div class="report-header">
+      <div class="report-title-group">
+        <div class="report-icon">👛</div>
+        <div class="report-title">Current Balance Report</div>
+      </div>
+      <div class="sync-status" id="sync-time">Initializing...</div>
+    </div>
+
+    <div class="inner-report-box">
+      <div class="total-value-row">
+        <div>
+          <div class="val-label">Total Value</div>
+          <div class="val-amount" id="total-val">$0.00</div>
+        </div>
+      </div>
+
+      <div class="breakdown-section">
+        <div class="chart-container">
+          <svg width="140" height="140" viewBox="0 0 42 42">
+            <circle cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="#e2e8f0" stroke-width="5"></circle>
+            <circle id="seg-btc" cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-btc)" stroke-width="5" stroke-dasharray="0 100" stroke-dashoffset="25"></circle>
+            <circle id="seg-eth" cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-eth)" stroke-width="5" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+            <circle id="seg-sol" cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-sol)" stroke-width="5" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+            <circle id="seg-nest" cx="21" cy="21" r="15.91549430918954" fill="transparent" stroke="var(--color-nest)" stroke-width="5" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="chart-center">
+            <div class="num">4</div>
+            <div class="sub">Assets</div>
+          </div>
+        </div>
+
+        <div class="legend-list">
+          <div class="legend-item">
+            <div class="legend-left"><span class="dot" style="background: var(--color-btc);"></span><span>BTC</span></div>
+            <div class="legend-right"><span class="legend-qty" id="qty-btc">0.0000 BTC</span><span class="legend-pct" id="pct-btc">0%</span><span class="legend-val" id="val-btc">$0.00</span></div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-left"><span class="dot" style="background: var(--color-eth);"></span><span>ETH (Multi-EVM)</span></div>
+            <div class="legend-right"><span class="legend-qty" id="qty-eth">0.0000 ETH</span><span class="legend-pct" id="pct-eth">0%</span><span class="legend-val" id="val-eth">$0.00</span></div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-left"><span class="dot" style="background: var(--color-sol);"></span><span>SOL</span></div>
+            <div class="legend-right"><span class="legend-qty" id="qty-sol">0.0000 SOL</span><span class="legend-pct" id="pct-sol">0%</span><span class="legend-val" id="val-sol">$0.00</span></div>
+          </div>
+          <div class="legend-item">
+            <div class="legend-left"><span class="dot" style="background: var(--color-nest);"></span><span>NEST</span></div>
+            <div class="legend-right"><span class="legend-qty" id="qty-nest">0 NEST</span><span class="legend-pct" id="pct-nest">0%</span><span class="legend-val" id="val-nest">$0.00</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Performance & PnL Section -->
+      <div class="pnl-grid">
+        <div class="pnl-card">
+          <div class="pnl-label">24h PnL</div>
+          <div class="pnl-val" id="pnl-24h">0.00%</div>
+        </div>
+        <div class="pnl-card">
+          <div class="pnl-label">7D PnL</div>
+          <div class="pnl-val" id="pnl-7d">0.00%</div>
+        </div>
+        <div class="pnl-card">
+          <div class="pnl-label">30D PnL</div>
+          <div class="pnl-val" id="pnl-30d">0.00%</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-view-report" onclick="refreshData()">Sync & Update Report ↻</button>
+  </div>
+
+  <!-- Wallet Settings -->
+  <div class="config-card">
+    <div class="report-title" style="margin-bottom: 16px;">⚙️ Wallet Configuration</div>
+    <div class="config-group">
+      <label class="config-label">EVM Address (Scans Ethereum, Arbitrum, Optimism, Base, Polygon, BSC)</label>
+      <input type="text" id="input-evm" class="config-input" placeholder="0x...">
+    </div>
+    <div class="config-group">
+      <label class="config-label">Bitcoin Address (BTC)</label>
+      <input type="text" id="input-btc" class="config-input" placeholder="bc1q... or 1...">
+    </div>
+    <div class="config-group">
+      <label class="config-label">Solana Address (SOL)</label>
+      <input type="text" id="input-sol" class="config-input" placeholder="Solana Public Key">
+    </div>
+    <div class="config-group">
+      <label class="config-label">NEST Token Mint Address (Solana SPL)</label>
+      <input type="text" id="input-nest" class="config-input" placeholder="68Nq68CrtLVpyvK5Un7UADiNczaGf39hBbj3diRsYj6D">
+    </div>
+    <button class="btn-save" onclick="saveAddresses()">Save Wallet Addresses</button>
+  </div>
+
+  <!-- Market Prices -->
+  <div>
+    <div class="section-title">Live Market Prices</div>
+    <div class="price-grid">
+      <div class="price-card">
+        <div class="price-card-header"><span class="dot" style="background: var(--color-btc);"></span> Bitcoin</div>
+        <div class="price-card-val" id="price-btc">$0.00</div>
+      </div>
+      <div class="price-card">
+        <div class="price-card-header"><span class="dot" style="background: var(--color-eth);"></span> Ethereum</div>
+        <div class="price-card-val" id="price-eth">$0.00</div>
+      </div>
+      <div class="price-card">
+        <div class="price-card-header"><span class="dot" style="background: var(--color-sol);"></span> Solana</div>
+        <div class="price-card-val" id="price-sol">$0.00</div>
+      </div>
+      <div class="price-card">
+        <div class="price-card-header"><span class="dot" style="background: var(--color-nest);"></span> NEST Token</div>
+        <div class="price-card-val" id="price-nest">$0.0000</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wallet Cards & QR Codes -->
+  <div>
+    <div class="section-title">Addresses & QR Codes</div>
+    <div class="wallets-grid">
+      <div class="wallet-card">
+        <div class="qr-box" id="qr-evm"></div>
+        <div class="wallet-info">
+          <div class="wallet-chain">Multi-EVM Network</div>
+          <div class="wallet-bal-detail" id="card-bal-eth">Balance: 0.00 ETH (All Chains)</div>
+          <div class="wallet-addr" id="addr-evm">Not set</div>
+          <div class="action-group">
+            <button class="btn-action" onclick="copyAddr('addr-evm')">Copy</button>
+            <select class="btn-action" onchange="changeEvmExplorer(this.value)">
+              <option value="ethereum">Ethereum</option>
+              <option value="base">Base</option>
+              <option value="arbitrum">Arbitrum</option>
+              <option value="optimism">Optimism</option>
+              <option value="polygon">Polygon</option>
+              <option value="bsc">BSC</option>
+            </select>
+            <a id="link-evm" class="btn-action" href="#" target="_blank">Explorer ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="wallet-card">
+        <div class="qr-box" id="qr-btc"></div>
+        <div class="wallet-info">
+          <div class="wallet-chain">Bitcoin</div>
+          <div class="wallet-bal-detail" id="card-bal-btc">Balance: 0.00 BTC</div>
+          <div class="wallet-addr" id="addr-btc">Not set</div>
+          <div class="action-group">
+            <button class="btn-action" onclick="copyAddr('addr-btc')">Copy</button>
+            <a id="link-btc" class="btn-action" href="#" target="_blank">Explorer ↗</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="wallet-card">
+        <div class="qr-box" id="qr-sol"></div>
+        <div class="wallet-info">
+          <div class="wallet-chain">Solana</div>
+          <div class="wallet-bal-detail" id="card-bal-sol">Balance: 0.00 SOL | 0 NEST</div>
+          <div class="wallet-addr" id="addr-sol">Not set</div>
+          <div class="action-group">
+            <button class="btn-action" onclick="copyAddr('addr-sol')">Copy</button>
+            <a id="link-sol" class="btn-action" href="#" target="_blank">Explorer ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Snapshot History Table -->
+  <div class="card">
+    <div class="section-title" style="color:var(--text-main); margin-bottom: 8px;">Daily Snapshot History</div>
+    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Net worth snapshots are automatically saved once a day in your local storage to track performance (PnL).</p>
+    <table class="history-table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Net Worth</th>
+          <th>BTC</th>
+          <th>ETH</th>
+          <th>SOL</th>
+        </tr>
+      </thead>
+      <tbody id="history-body">
+        <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">No snapshots recorded yet</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div id="toast">Address copied to clipboard!</div>
+
+<script>
+  let ADDRESSES = {
+    evm: "",
+    btc: "",
+    sol: ""
+  };
+  let NEST_MINT = "68Nq68CrtLVpyvK5Un7UADiNczaGf39hBbj3diRsYj6D";
+
+  let currentCurrency = 'USD';
+  let eurRate = 0.92;
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  function toggleCurrency(val) {
+    currentCurrency = val;
+    loadCachedOrRefresh();
+  }
+
+  function formatCurrency(num) {
+    const symbol = currentCurrency === 'EUR' ? '€' : '$';
+    const rate = currentCurrency === 'EUR' ? eurRate : 1;
+    return `${symbol}${(num * rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  function loadSavedAddresses() {
+    const stored = localStorage.getItem('nw_user_addresses');
+    if (stored) {
+      const data = JSON.parse(stored);
+      ADDRESSES.evm = data.evm || "";
+      ADDRESSES.btc = data.btc || "";
+      ADDRESSES.sol = data.sol || "";
+      if (data.nest) NEST_MINT = data.nest;
+
+      document.getElementById('input-evm').value = ADDRESSES.evm;
+      document.getElementById('input-btc').value = ADDRESSES.btc;
+      document.getElementById('input-sol').value = ADDRESSES.sol;
+      document.getElementById('input-nest').value = NEST_MINT;
+    }
+    updateAddressUI();
+  }
+
+  function saveAddresses() {
+    ADDRESSES.evm = document.getElementById('input-evm').value.trim();
+    ADDRESSES.btc = document.getElementById('input-btc').value.trim();
+    ADDRESSES.sol = document.getElementById('input-sol').value.trim();
+    const customNest = document.getElementById('input-nest').value.trim();
+    if (customNest) NEST_MINT = customNest;
+
+    localStorage.setItem('nw_user_addresses', JSON.stringify({
+      evm: ADDRESSES.evm,
+      btc: ADDRESSES.btc,
+      sol: ADDRESSES.sol,
+      nest: NEST_MINT
+    }));
+
+    updateAddressUI();
+    initQRCodes();
+    showToast("Wallet addresses saved!");
+    refreshData();
+  }
+
+  function updateAddressUI() {
+    document.getElementById('addr-evm').innerText = ADDRESSES.evm || "Not set";
+    document.getElementById('addr-btc').innerText = ADDRESSES.btc || "Not set";
+    document.getElementById('addr-sol').innerText = ADDRESSES.sol || "Not set";
+
+    document.getElementById('link-evm').href = ADDRESSES.evm ? `https://etherscan.io/address/${ADDRESSES.evm}` : "#";
+    document.getElementById('link-btc').href = ADDRESSES.btc ? `https://mempool.space/address/${ADDRESSES.btc}` : "#";
+    document.getElementById('link-sol').href = ADDRESSES.sol ? `https://solscan.io/account/${ADDRESSES.sol}` : "#";
+  }
+
+  function initQRCodes() {
+    document.getElementById("qr-evm").innerHTML = ADDRESSES.evm ? "" : "<span style='font-size:0.7rem;color:#94a3b8'>Enter Wallet</span>";
+    document.getElementById("qr-btc").innerHTML = ADDRESSES.btc ? "" : "<span style='font-size:0.7rem;color:#94a3b8'>Enter Wallet</span>";
+    document.getElementById("qr-sol").innerHTML = ADDRESSES.sol ? "" : "<span style='font-size:0.7rem;color:#94a3b8'>Enter Wallet</span>";
+    
+    if (ADDRESSES.evm) new QRCode(document.getElementById("qr-evm"), { text: ADDRESSES.evm, width: 120, height: 120 });
+    if (ADDRESSES.btc) new QRCode(document.getElementById("qr-btc"), { text: ADDRESSES.btc, width: 120, height: 120 });
+    if (ADDRESSES.sol) new QRCode(document.getElementById("qr-sol"), { text: ADDRESSES.sol, width: 120, height: 120 });
+  }
+
+  function copyAddr(id) {
+    const text = document.getElementById(id).innerText;
+    if (text && text !== "Not set") {
+      navigator.clipboard.writeText(text).then(() => showToast("Address copied!"));
+    }
+  }
+
+  function changeEvmExplorer(net) {
+    const addr = ADDRESSES.evm;
+    if (!addr) return;
+    const link = document.getElementById('link-evm');
+    const urls = {
+      ethereum: `https://etherscan.io/address/${addr}`,
+      base: `https://basescan.org/address/${addr}`,
+      arbitrum: `https://arbiscan.io/address/${addr}`,
+      optimism: `https://optimistic.etherscan.io/address/${addr}`,
+      polygon: `https://polygonscan.com/address/${addr}`,
+      bsc: `https://bscscan.com/address/${addr}`
+    };
+    link.href = urls[net] || urls.ethereum;
+  }
+
+  async function fetchWithTimeout(url, opts = {}, timeout = 3000) {
+    const controller = new AbortController();
+    const id = setTimeout(() => controller.abort(), timeout);
+    try {
+      const res = await fetch(url, { ...opts, signal: controller.signal });
+      clearTimeout(id);
+      return res;
+    } catch (e) {
+      clearTimeout(id);
+      return null;
+    }
+  }
+
+  // Funzione supporto Multi-Chain EVM (Ethereum, Arbitrum, Optimism, Base, Polygon, BSC)
+  async function fetchMultiChainEvmBalance(address) {
+    if (!address) return 0;
+    
+    const chains = [
+      { name: 'Ethereum', rpc: 'https://cloudflare-eth.com', nativePriceFactor: 1 },
+      { name: 'Arbitrum', rpc: 'https://arb1.arbitrum.io/rpc', nativePriceFactor: 1 },
+      { name: 'Optimism', rpc: 'https://mainnet.optimism.io', nativePriceFactor: 1 },
+      { name: 'Base', rpc: 'https://mainnet.base.org', nativePriceFactor: 1 },
+      { name: 'Polygon', rpc: 'https://polygon-rpc.com', nativePriceFactor: 0.0003 }, // stima approssimativa POL/ETH se nativo, ma qui leggiamo ETH nativo o nativo chain. Per semplicità sommiamo i token nativi equivalenti in valore ETH o usiamo i tassi.
+      { name: 'BSC', rpc: 'https://bsc-dataseed.binance.org', nativePriceFactor: 0.15 }  // stima BNB/ETH o recupero bilancio nativo pesato
+    ];
+
+    let totalEthEquivalent = 0;
+    const ethPriceUSD = window.currentEthPriceUSD || 3000; // fallback se non ancora caricato
+
+    await Promise.all(chains.map(async (chain) => {
+      const res = await fetchWithTimeout(chain.rpc, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jsonrpc: '2.0', method: 'eth_getBalance', params: [address, 'latest'], id: 1 })
+      });
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data?.result) {
+          const nativeBal = Number(BigInt(data.result)) / 1e18;
+          if (chain.name === 'Ethereum' || chain.name === 'Arbitrum' || chain.name === 'Optimism' || chain.name === 'Base') {
+            totalEthEquivalent += nativeBal;
+          } else if (chain.name === 'Polygon') {
+            // Convertiamo il saldo MATIC/POL in valore ETH usando il rapporto dei prezzi approssimativo o lasciamo inalterato se trascurabile
+            const polPriceRes = await fetchWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=polygon-ecosystem-token,ethereum&vs_currencies=usd');
+            if (polPriceRes && polPriceRes.ok) {
+              const pData = await polPriceRes.json();
+              const pUsd = pData['polygon-ecosystem-token']?.usd || pData['matic-network']?.usd || 0.5;
+              const eUsd = pData['ethereum']?.usd || ethPriceUSD;
+              totalEthEquivalent += nativeBal * (pUsd / eUsd);
+            }
+          } else if (chain.name === 'BSC') {
+            const bscPriceRes = await fetchWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=binancecoin,ethereum&vs_currencies=usd');
+            if (bscPriceRes && bscPriceRes.ok) {
+              const bData = await bscPriceRes.json();
+              const bUsd = bData['binancecoin']?.usd || 600;
+              const eUsd = bData['ethereum']?.usd || ethPriceUSD;
+              totalEthEquivalent += nativeBal * (bUsd / eUsd);
+            }
+          }
+        }
+      }
+    }));
+
+    return totalEthEquivalent;
+  }
+
+  async function fetchBtcBalance(address) {
+    if (!address) return 0;
+    const apis = [`https://mempool.space/api/address/${address}`, `https://blockstream.info/api/address/${address}`];
+    for (let api of apis) {
+      const res = await fetchWithTimeout(api);
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data?.chain_stats) return (data.chain_stats.funded_txo_sum - data.chain_stats.spent_txo_sum) / 1e8;
+      }
+    }
+    return 0;
+  }
+
+  async function fetchSolanaData(address, mint) {
+    if (!address) return { sol: 0, nest: 0 };
+    const rpcs = [
+      'https://rpc.ankr.com/solana',
+      'https://solana-mainnet.public.blastapi.io',
+      'https://solana-rpc.publicnode.com'
+    ];
+
+    for (let rpc of rpcs) {
+      try {
+        const [solRes, nestRes] = await Promise.all([
+          fetchWithTimeout(rpc, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [address] })
+          }).then(r => r ? r.json() : null),
+          mint ? fetchWithTimeout(rpc, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              jsonrpc: '2.0', id: 2, method: 'getTokenAccountsByOwner',
+              params: [address, { mint: mint }, { encoding: 'jsonParsed' }]
+            })
+          }).then(r => r ? r.json() : null) : Promise.resolve(null)
+        ]);
+
+        let sol = solRes?.result?.value ? solRes.result.value / 1e9 : 0;
+        let nest = nestRes?.result?.value?.[0] ? parseFloat(nestRes.result.value[0].account.data.parsed.info.tokenAmount.uiAmount || 0) : 0;
+        
+        if (solRes?.result !== undefined) {
+          return { sol, nest };
+        }
+      } catch (e) {
+        console.error("Solana RPC Error:", e);
+      }
+    }
+    return { sol: 0, nest: 0 };
+  }
+
+  async function fetchPrices() {
+    let prices = { btc: 0, eth: 0, sol: 0, nest: 0 };
+    const res = await fetchWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana&vs_currencies=usd,eur');
+    if (res && res.ok) {
+      const data = await res.json();
+      prices.btc = data.bitcoin?.usd || 0;
+      prices.eth = data.ethereum?.usd || 0;
+      window.currentEthPriceUSD = prices.eth;
+      prices.sol = data.solana?.usd || 0;
+      if (data.bitcoin?.eur && data.bitcoin?.usd) eurRate = data.bitcoin.eur / data.bitcoin.usd;
+    }
+
+    if (NEST_MINT) {
+      const dexRes = await fetchWithTimeout(`https://api.dexscreener.com/latest/dex/tokens/${NEST_MINT}`);
+      if (dexRes && dexRes.ok) {
+        const dexData = await dexRes.json();
+        if (dexData?.pairs?.[0]?.priceUsd) prices.nest = parseFloat(dexData.pairs[0].priceUsd);
+      }
+    }
+    return prices;
+  }
+
+  function recordDailySnapshot(totalUSD, btc, eth, sol) {
+    const today = new Date().toISOString().split('T')[0];
+    let snapshots = JSON.parse(localStorage.getItem('nw_snapshots') || '[]');
+
+    const lastSnap = snapshots[snapshots.length - 1];
+    if (!lastSnap || lastSnap.date !== today) {
+      snapshots.push({ date: today, totalUSD, btc, eth, sol });
+      if (snapshots.length > 60) snapshots.shift();
+      localStorage.setItem('nw_snapshots', JSON.stringify(snapshots));
+    } else {
+      lastSnap.totalUSD = totalUSD;
+      lastSnap.btc = btc;
+      lastSnap.eth = eth;
+      lastSnap.sol = sol;
+      localStorage.setItem('nw_snapshots', JSON.stringify(snapshots));
+    }
+    renderHistoryTable(snapshots);
+    calculatePnL(totalUSD, snapshots);
+  }
+
+  function calculatePnL(currentTotalUSD, snapshots) {
+    if (!snapshots || snapshots.length === 0) return;
+
+    const getTargetSnapshot = (daysAgo) => {
+      const targetDate = new Date();
+      targetDate.setDate(targetDate.getDate() - daysAgo);
+      const targetStr = targetDate.toISOString().split('T')[0];
+      return snapshots.slice().reverse().find(s => s.date <= targetStr) || snapshots[0];
+    };
+
+    const formatPnL = (elemId, pastTotal) => {
+      const elem = document.getElementById(elemId);
+      if (!pastTotal || pastTotal === 0) {
+        elem.innerText = "N/A";
+        elem.className = "pnl-val";
+        return;
+      }
+      const diff = currentTotalUSD - pastTotal;
+      const pct = (diff / pastTotal) * 100;
+      const sign = diff >= 0 ? "+" : "";
+      elem.innerText = `${sign}${pct.toFixed(2)}%`;
+      elem.className = `pnl-val ${diff >= 0 ? 'pos' : 'neg'}`;
+    };
+
+    formatPnL('pnl-24h', getTargetSnapshot(1)?.totalUSD);
+    formatPnL('pnl-7d', getTargetSnapshot(7)?.totalUSD);
+    formatPnL('pnl-30d', getTargetSnapshot(30)?.totalUSD);
+  }
+
+  function renderHistoryTable(snapshots) {
+    const tbody = document.getElementById('history-body');
+    if (!snapshots || snapshots.length === 0) return;
+    tbody.innerHTML = snapshots.slice().reverse().map(s => `
+      <tr>
+        <td><b>${s.date}</b></td>
+        <td>${formatCurrency(s.totalUSD)}</td>
+        <td>${s.btc.toFixed(4)}</td>
+        <td>${s.eth.toFixed(4)}</td>
+        <td>${s.sol.toFixed(2)}</td>
+      </tr>
+    `).join('');
+  }
+
+  function renderData(data) {
+    const { prices, ethBal, btcBal, solData } = data;
+
+    document.getElementById('price-btc').innerText = formatCurrency(prices.btc);
+    document.getElementById('price-eth').innerText = formatCurrency(prices.eth);
+    document.getElementById('price-sol').innerText = formatCurrency(prices.sol);
+    document.getElementById('price-nest').innerText = formatCurrency(prices.nest);
+
+    document.getElementById('qty-btc').innerText = `${btcBal.toFixed(4)} BTC`;
+    document.getElementById('qty-eth').innerText = `${ethBal.toFixed(4)} ETH`;
+    document.getElementById('qty-sol').innerText = `${solData.sol.toFixed(2)} SOL`;
+    document.getElementById('qty-nest').innerText = `${solData.nest.toLocaleString()} NEST`;
+
+    document.getElementById('card-bal-eth').innerText = `Balance: ${ethBal.toFixed(4)} ETH (All EVM)`;
+    document.getElementById('card-bal-btc').innerText = `Balance: ${btcBal.toFixed(4)} BTC`;
+    document.getElementById('card-bal-sol').innerText = `Balance: ${solData.sol.toFixed(2)} SOL | ${solData.nest.toLocaleString()} NEST`;
+
+    const valBtc = btcBal * prices.btc;
+    const valEth = ethBal * prices.eth;
+    const valSol = solData.sol * prices.sol;
+    const valNest = solData.nest * prices.nest;
+    const total = valBtc + valEth + valSol + valNest;
+
+    document.getElementById('total-val').innerText = formatCurrency(total);
+    document.getElementById('val-btc').innerText = formatCurrency(valBtc);
+    document.getElementById('val-eth').innerText = formatCurrency(valEth);
+    document.getElementById('val-sol').innerText = formatCurrency(valSol);
+    document.getElementById('val-nest').innerText = formatCurrency(valNest);
+
+    if (total > 0) {
+      const pctBtc = (valBtc / total) * 100;
+      const pctEth = (valEth / total) * 100;
+      const pctSol = (valSol / total) * 100;
+      const pctNest = (valNest / total) * 100;
+
+      document.getElementById('pct-btc').innerText = `${pctBtc.toFixed(0)}%`;
+      document.getElementById('pct-eth').innerText = `${pctEth.toFixed(0)}%`;
+      document.getElementById('pct-sol').innerText = `${pctSol.toFixed(0)}%`;
+      document.getElementById('pct-nest').innerText = `${pctNest.toFixed(0)}%`;
+
+      updateDonut('seg-btc', pctBtc, 0);
+      updateDonut('seg-eth', pctEth, pctBtc);
+      updateDonut('seg-sol', pctSol, pctBtc + pctEth);
+      updateDonut('seg-nest', pctNest, pctBtc + pctEth + pctSol);
+    }
+
+    recordDailySnapshot(total, btcBal, ethBal, solData.sol);
+  }
+
+  function updateDonut(id, pct, offset) {
+    const el = document.getElementById(id);
+    el.setAttribute('stroke-dasharray', `${pct} ${100 - pct}`);
+    el.setAttribute('stroke-dashoffset', `${25 - offset}`);
+  }
+
+  async function refreshData() {
+    document.getElementById('sync-time').innerText = "Syncing...";
+
+    const prices = await fetchPrices();
+    const [ethBal, btcBal, solData] = await Promise.all([
+      fetchMultiChainEvmBalance(ADDRESSES.evm),
+      fetchBtcBalance(ADDRESSES.btc),
+      fetchSolanaData(ADDRESSES.sol, NEST_MINT)
+    ]);
+
+    const payload = { prices, ethBal, btcBal, solData, timestamp: new Date().toLocaleTimeString() };
+    localStorage.setItem('nw_cache', JSON.stringify(payload));
+
+    renderData(payload);
+    document.getElementById('sync-time').innerText = `Updated: ${payload.timestamp}`;
+  }
+
+  function loadCachedOrRefresh() {
+    const cached = localStorage.getItem('nw_cache');
+    if (cached) {
+      const data = JSON.parse(cached);
+      renderData(data);
+      document.getElementById('sync-time').innerText = `Cached: ${data.timestamp}`;
+    }
+    refreshData();
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    loadSavedAddresses();
+    initQRCodes();
+    loadCachedOrRefresh();
+  });
+</script>
+</body>
+</html>
