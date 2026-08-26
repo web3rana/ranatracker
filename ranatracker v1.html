@@ -125,7 +125,6 @@
   <div class="dashboard-header">
     <div class="brand-group">
       <div class="avatar-img">
-        <!-- X Official Logo SVG -->
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
           <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" fill="#ffffff"/>
         </svg>
@@ -364,6 +363,15 @@
     return `${symbol}${(num * rate).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
+  // Funzione dedicata solo a NEST per mostrare i decimali extra se il valore è basso
+  function formatTokenPrice(num) {
+    const symbol = currentCurrency === 'EUR' ? '€' : '$';
+    const rate = currentCurrency === 'EUR' ? eurRate : 1;
+    const converted = num * rate;
+    const decimals = converted < 0.01 ? 6 : 2;
+    return `${symbol}${converted.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+  }
+
   function loadSavedAddresses() {
     const stored = localStorage.getItem('nw_user_addresses');
     if (stored) {
@@ -456,21 +464,20 @@
     }
   }
 
-  // Funzione supporto Multi-Chain EVM (Ethereum, Arbitrum, Optimism, Base, Polygon, BSC)
   async function fetchMultiChainEvmBalance(address) {
     if (!address) return 0;
     
     const chains = [
-      { name: 'Ethereum', rpc: 'https://cloudflare-eth.com', nativePriceFactor: 1 },
-      { name: 'Arbitrum', rpc: 'https://arb1.arbitrum.io/rpc', nativePriceFactor: 1 },
-      { name: 'Optimism', rpc: 'https://mainnet.optimism.io', nativePriceFactor: 1 },
-      { name: 'Base', rpc: 'https://mainnet.base.org', nativePriceFactor: 1 },
-      { name: 'Polygon', rpc: 'https://polygon-rpc.com', nativePriceFactor: 0.0003 }, // stima approssimativa POL/ETH se nativo, ma qui leggiamo ETH nativo o nativo chain. Per semplicità sommiamo i token nativi equivalenti in valore ETH o usiamo i tassi.
-      { name: 'BSC', rpc: 'https://bsc-dataseed.binance.org', nativePriceFactor: 0.15 }  // stima BNB/ETH o recupero bilancio nativo pesato
+      { name: 'Ethereum', rpc: 'https://cloudflare-eth.com' },
+      { name: 'Arbitrum', rpc: 'https://arb1.arbitrum.io/rpc' },
+      { name: 'Optimism', rpc: 'https://mainnet.optimism.io' },
+      { name: 'Base', rpc: 'https://mainnet.base.org' },
+      { name: 'Polygon', rpc: 'https://polygon-rpc.com' },
+      { name: 'BSC', rpc: 'https://bsc-dataseed.binance.org' }
     ];
 
     let totalEthEquivalent = 0;
-    const ethPriceUSD = window.currentEthPriceUSD || 3000; // fallback se non ancora caricato
+    const ethPriceUSD = window.currentEthPriceUSD || 3000;
 
     await Promise.all(chains.map(async (chain) => {
       const res = await fetchWithTimeout(chain.rpc, {
@@ -485,7 +492,6 @@
           if (chain.name === 'Ethereum' || chain.name === 'Arbitrum' || chain.name === 'Optimism' || chain.name === 'Base') {
             totalEthEquivalent += nativeBal;
           } else if (chain.name === 'Polygon') {
-            // Convertiamo il saldo MATIC/POL in valore ETH usando il rapporto dei prezzi approssimativo o lasciamo inalterato se trascurabile
             const polPriceRes = await fetchWithTimeout('https://api.coingecko.com/api/v3/simple/price?ids=polygon-ecosystem-token,ethereum&vs_currencies=usd');
             if (polPriceRes && polPriceRes.ok) {
               const pData = await polPriceRes.json();
@@ -649,10 +655,13 @@
   function renderData(data) {
     const { prices, ethBal, btcBal, solData } = data;
 
+    // BTC, ETH, SOL mantengono i 2 decimali classici
     document.getElementById('price-btc').innerText = formatCurrency(prices.btc);
     document.getElementById('price-eth').innerText = formatCurrency(prices.eth);
     document.getElementById('price-sol').innerText = formatCurrency(prices.sol);
-    document.getElementById('price-nest').innerText = formatCurrency(prices.nest);
+    
+    // NEST usa la formattazione a decimali dinamici per i token low-cap
+    document.getElementById('price-nest').innerText = formatTokenPrice(prices.nest);
 
     document.getElementById('qty-btc').innerText = `${btcBal.toFixed(4)} BTC`;
     document.getElementById('qty-eth').innerText = `${ethBal.toFixed(4)} ETH`;
